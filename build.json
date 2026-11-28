@@ -1,0 +1,7 @@
+{ "name": "Tactical Pursuit", "version": "1.0.0",
+  "assemblies": [ { "name": "TacticalPursuit", "target": "library", "sources": ["src/*.cs"],
+                    "refs": ["ScriptHookVDotNet3.dll"] } ],
+  "tests": [ { "name": "PursuitTests", "sources": ["src/PursuitRules.cs", "tests/PursuitTests.cs"] } ],
+  "script_types": [ { "assembly": "TacticalPursuit", "type": "TacticalPursuit.PursuitScript" } ],
+  "package": { "scripts/TacticalPursuit.dll": "build/TacticalPursuit.dll", "scripts/TacticalPursuit.ini": "TacticalPursuit.ini" },
+  "runtime_files": ["scripts/TacticalPursuit.log"] }

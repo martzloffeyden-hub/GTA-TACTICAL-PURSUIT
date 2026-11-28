@@ -1,0 +1,24 @@
+Tactical Pursuit 1.0.0 - install
+
+Police must see or hear you: lose them and they search where they think you are.
+
+REQUIREMENTS (GTA V Legacy, story mode)
+  - ScriptHookVDotNet 3 3.7.0 nightly (built against nightly.188)
+  - Script Hook V Legacy GTA V build
+  - Living Interiors (same author) any; optional, read through AppDomain keys (optional)
+
+INSTALL
+  1. Right-click the zip > Properties > Unblock, then extract it.
+  2. Copy the "scripts" folder into your GTA V folder (next to GTA5.exe). It adds:
+     scripts/TacticalPursuit.dll
+     scripts/TacticalPursuit.ini
+  3. Start story mode.
+
+CONTROLS
+  (none: the mod starts on its own)
+
+UNINSTALL
+  Delete the files above (plus the .log / state files the mod created next to them).
+
+Never use script mods in GTA Online.
+Docs, source and bug reports: https://github.com/martzloffeyden-hub/GTA-TACTICAL-PURSUIT

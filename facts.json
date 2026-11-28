@@ -1,0 +1,101 @@
+{
+  "name": "Tactical Pursuit",
+  "repo": "GTA-TACTICAL-PURSUIT",
+  "assembly": "TacticalPursuit",
+  "category": "law",
+  "tagline": "Police must see or hear you: lose them and they search where they think you are.",
+  "summary": "The police stop knowing where you are by magic. Officers have to see you (field of view, distance, night, headlights, fog, crouching) or hear you, and once contact is lost they search around your last known position with patrols, spike-strip roadblocks and K9 teams. They build a description of your car and clothes from officers, cameras and witnesses, so changing cars or outfits unseen lets you disappear.",
+  "highlights": [
+    "Per-officer sight model: range, field of view, line of sight, night, headlights, flashlight, fog, rain, crouching",
+    "Lost-contact search ring with foot patrols sweeping alleys, roadblocks with stinger strips and K9 teams on your scent trail",
+    "Description of your car (model, colour, plate) and outfit that outlives the chase for a configurable number of minutes",
+    "Leads from CCTV footage, patrol plate readers, 911 witnesses, stolen-car reports, blood trails and abandoned cars",
+    "Night search helicopter with searchlight from 3 stars, plus patrols that pull over look-alike cars",
+    "Cop blips hidden on the minimap and a small HUD block showing phase, search zone, units and a Spotted % meter"
+  ],
+  "how_it_works": "PursuitScript runs a four-phase state machine (Idle, Contact, Lost, Search). Every 200 ms it raycasts from nearby non-allied cops to the player and accumulates a per-officer suspicion value from PursuitRules.SightRange and Gain; at 1.0 the player is seen and the last known position and description are refreshed. After 6 s unseen the phase becomes Lost: the game's own police are set to ignore the player and the wanted radius is re-centred on the last known position. After 8 more seconds the mod spawns patrols, roadblocks (with stinger strips from 3 stars) and K9 teams on hidden road points around a search ring that grows with time and estimated suspect speed, and drives them itself. Leads from sounds, witnesses, theft reports, CCTV, plate readers, blood and abandoned cars move the last known position and extend the search. Recognition by any officer, dog, camera lead or plate reader returns to Contact. The search is called off after 90 to 420 seconds depending on stars.",
+  "controls": [],
+  "requirements": [
+    { "name": "ScriptHookVDotNet 3", "version": "3.7.0 nightly (built against nightly.188)", "required": true },
+    { "name": "Script Hook V", "version": "Legacy GTA V build", "required": true },
+    { "name": "Living Interiors (same author)", "version": "any; optional, read through AppDomain keys", "required": false }
+  ],
+  "config": [
+    { "section": "General", "key": "Enabled", "default": "true", "description": "Master switch for the whole mod." },
+    { "section": "General", "key": "Hud", "default": "true", "description": "Small status block under the wanted stars plus the Spotted % meter." },
+    { "section": "General", "key": "RadioMessages", "default": "true", "description": "Police radio messages in the notification feed." },
+    { "section": "General", "key": "HideCopBlips", "default": "true", "description": "Hide police dots on the minimap." },
+    { "section": "Perception", "key": "VisionMultiplier", "default": "1.0", "description": "Scales every officer's sight range (clamped 0.3 to 3). Higher means sharper police." },
+    { "section": "Search", "key": "DurationMultiplier", "default": "1.0", "description": "Scales how long a search lasts (clamped 0.2 to 5); base is 90 s at 1 star to 420 s at 5." },
+    { "section": "Search", "key": "Roadblocks", "default": "true", "description": "Allow the mod to place roadblocks." },
+    { "section": "Search", "key": "SpikeStrips", "default": "true", "description": "Put stinger strips at roadblocks from 3 stars." },
+    { "section": "Search", "key": "K9", "default": "true", "description": "Send K9 teams when the suspect fled on foot." },
+    { "section": "Search", "key": "MaxPatrols", "default": "2", "description": "Cap on foot-search patrols added by the mod (0 to 6; code default 3)." },
+    { "section": "Search", "key": "MaxRoadblocks", "default": "2", "description": "Cap on roadblocks added by the mod (0 to 6; code default 3)." },
+    { "section": "Search", "key": "MaxDogTeams", "default": "1", "description": "Cap on K9 teams added by the mod (0 to 2)." },
+    { "section": "Surveillance", "key": "SecurityCameras", "default": "true", "description": "Security cameras film you; the police get the footage 20 to 40 s later." },
+    { "section": "Surveillance", "key": "PlateReaders", "default": "true", "description": "Patrol cars within 30 m read the plate of a flagged car without an officer looking." },
+    { "section": "Surveillance", "key": "SearchHelicopter", "default": "true", "description": "Night helicopter with searchlight from 3 stars if no other is flying." },
+    { "section": "Surveillance", "key": "LookAlikeStops", "default": "true", "description": "Patrols pull over cars that resemble the described one." },
+    { "section": "Surveillance", "key": "BloodTrail", "default": "true", "description": "When wounded on foot you leave blood drops that officers and the dog follow." },
+    { "section": "Intel", "key": "Witnesses", "default": "true", "description": "Passers-by who recognise you may call 911." },
+    { "section": "Intel", "key": "StolenCarReports", "default": "true", "description": "Stolen cars get reported (carjacking 20 to 45 s; parked car 2 to 4 min, one time in three)." },
+    { "section": "Intel", "key": "DescriptionMinutes", "default": "8", "description": "Minutes the description stays active after a search is called off (0 to 60)." },
+    { "section": "Interiors", "key": "CrowdCover", "default": "true", "description": "With Living Interiors, a dense crowd around you reduces officers' sight by up to 55 %." },
+    { "section": "Interiors", "key": "WitnessTips", "default": "true", "description": "With Living Interiors, an inside witness who shows where you went re-centres the search." }
+  ],
+  "bus": {
+    "publishes": [
+      { "key": "TacticalPursuit.Phase", "type": "int", "meaning": "Pursuit phase: 0 Idle, 1 Contact, 2 Lost, 3 Search." },
+      { "key": "TacticalPursuit.Lkp", "type": "float[3]", "meaning": "Police last known position of the player (X, Y, Z)." }
+    ],
+    "reads": [
+      { "key": "LivingInteriors.Tip", "from": "Living Interiors", "meaning": "double[4] x, y, z, timestamp: a witness inside a building shows where the player went; used only while hiding and if under 15 s old." },
+      { "key": "LivingInteriors.Crowd", "from": "Living Interiors", "meaning": "double[2] crowd density 0..1 and timestamp around the player; reduces officers' sight range." }
+    ]
+  },
+  "tests": {
+    "count": 63,
+    "bench": "tests/PursuitTests.cs",
+    "what": "Checks the pure rules in PursuitRules: sight range modifiers, suspicion speed, search area growth and caps, unit counts per star, colour mapping, vehicle and outfit recognition, witness, theft and K9 scent rules, cardinal directions. Nothing that calls the game is tested."
+  },
+  "stats": { "cs_lines": 2383, "source_files": 8 },
+  "status": {
+    "level": "field-tested",
+    "evidence": "The game-folder log TacticalPursuit.log has 658 lines over 2 days (2026-11-14 and 2026-11-15) and 4 script loads. It records 36 chase or search starts, 35 spawned units, 24 theft reports, 16 CCTV recordings, 29 re-acquisitions, 110 recognitions, witness and K9 events, with no errors or exceptions. The DLL is currently parked in the disabled-scripts folder, not in the active scripts folder."
+  },
+  "compat": { "legacy": "supported", "enhanced_compile": "fails: GTA.Ped.Create, GTA.Prop.Create, GTA.Vehicle.Create missing", "enhanced_runtime": "untested" },
+  "player_safety": "The police response to the player's crimes is deliberately lethal and unchanged: spawned officers carry weapons and fight a recognised player. The only hazard the mod creates itself is the stinger strip, which bursts tyres and deals no direct damage.",
+  "limitations": [
+    "Game-touching behaviour (spawned units, raycasts, tasks) is verified only by play, not by the test bench",
+    "Visibility uses a single raycast to the body or vehicle, so partial cover counts as fully seen or fully hidden",
+    "Colour recognition uses ten groups and only the primary paint colour",
+    "Spawns can fail when no hidden road point is found; the unit is dropped after six attempts",
+    "Does not compile against SHVDN Enhanced without changes to the entity-creation calls"
+  ],
+  "roadmap": [
+    "Port entity creation to the Enhanced API so the Enhanced build compiles",
+    "Use more than the primary paint colour in vehicle descriptions",
+    "Partial-cover visibility instead of one all-or-nothing raycast",
+    "Smarter fallback when no hidden road point is available for a spawn"
+  ],
+  "history": [
+    { "date": "2026-11-14", "event": "First logged in-game session of Tactical Pursuit 2.0." },
+    { "date": "2026-11-15", "event": "Refactor backups taken; further play sessions logged (chases with CCTV, plate readers, K9 and witnesses). Build report: 63 tests passing, zero warnings." },
+    { "date": "2026-11-28", "event": "Prepared as an English public repository with a scripted build, tests and architecture notes." }
+  ],
+  "human_contributions": [
+    "Decided that police are no longer omniscient: they need to see or hear the player, and the minimap shows no cop blips",
+    "Required the mod to complement SixStarResponse rather than duplicate its units, roadblocks and K9, hence the unit caps",
+    "Set unit caps and search limits with frame rate in mind on a laptop with integrated graphics",
+    "Linked the mod to Living Interiors (crowd cover and witness tips) through shared AppDomain keys",
+    "Left the police response to the player's own crimes lethal on purpose; only mod-created hazards spare the player"
+  ],
+  "source_matched": "TACTICAL_PURSUIT_V1 root sources (src/*.cs, tests/PursuitTests.cs) compile to TacticalPursuit.dll whose SHA-256 (DF241E1D...1A6E) is identical to the copy in the disabled-scripts folder; no copy is in the active game scripts folder. The BACKUP_REFONTE_* and BACKUP_SSR folders hold older copies and were ignored.",
+  "excluded": [
+    "Prebuilt TacticalPursuit.dll and tests/PursuitTests.exe (binaries, rebuilt by scripts/build.ps1)",
+    "BACKUP_REFONTE_* and BACKUP_SSR folders (old copies and another mod's INI)",
+    "Original BUILD_AND_TEST.ps1, INSTALL.ps1, ROLLBACK.ps1, ROLLBACK_REFONTE.ps1 (hard-coded private paths; replaced by the template scripts)",
+    "BUILD_REPORT.txt and the game log (generated)"
+  ]
+}

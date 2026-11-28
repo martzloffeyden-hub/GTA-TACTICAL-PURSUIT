@@ -1,0 +1,5 @@
+build/
+tools/_deps/
+i18n/
+*.log
+*.state
