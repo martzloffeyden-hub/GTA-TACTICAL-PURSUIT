@@ -1,4 +1,4 @@
-blank_issues_enabled: true
+blank_issues_enabled: false
 contact_links:
   - name: Los Santos Atelier (all mods, compatibility, key map)
     url: https://github.com/martzloffeyden-hub/LOS-SANTOS-ATELIER

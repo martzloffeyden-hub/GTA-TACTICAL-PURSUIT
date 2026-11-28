@@ -1,43 +1,85 @@
 name: Bug report
-description: Something does not work as described.
+description: Something does not work as described. The diagnostic is required - it takes one minute.
 title: "[Bug] "
 labels: ["bug"]
 body:
-  - type: input
-    id: version
+  - type: markdown
     attributes:
-      label: Mod version
-      placeholder: "1.0.0"
+      value: |
+        **Without the diagnostic below we cannot see your setup, so the report cannot be investigated.**
+        Open PowerShell, paste this block (fix the first line if your game is elsewhere), press Enter. It copies your versions,
+        your installed scripts and the logs to the clipboard. Nothing is uploaded anywhere.
+        ```powershell
+        $g = 'C:\Program Files (x86)\Steam\steamapps\common\Grand Theft Auto V'   # <- change to YOUR GTA V folder
+        $ver = { param($f) $p = Join-Path $g $f; if (Test-Path $p) { "$f " + (Get-Item $p).VersionInfo.FileVersion } else { "$f missing" } }
+        $out = @('GTA5.exe', 'GTA5_Enhanced.exe', 'ScriptHookV.dll', 'ScriptHookVDotNet3.dll', 'ScriptHookVDotNet.asi' | ForEach-Object { & $ver $_ })
+        $out += '--- scripts folder:'; $out += Get-ChildItem (Join-Path $g 'scripts') -Name -ErrorAction SilentlyContinue
+        foreach ($l in @('scripts\TacticalPursuit.log', 'TacticalPursuit.log', 'ScriptHookVDotNet.log')) { $p = Join-Path $g $l; if (Test-Path $p) { $out += "--- $l (last 80 lines):"; $out += Get-Content $p -Tail 80 } }
+        $out | Set-Clipboard; "Copied $($out.Count) lines: paste them in the Diagnostic field."
+        ```
+  - type: dropdown
+    id: edition
+    attributes:
+      label: Game edition
+      options:
+        - GTA V Legacy
+        - GTA V Enhanced
     validations:
       required: true
-  - type: input
-    id: stack
+  - type: dropdown
+    id: build
     attributes:
-      label: Game build and ScriptHookVDotNet version
-      placeholder: "GTA V Legacy 1.0.3889, SHVDN 3.7.0 nightly.188"
+      label: Which build of the mod
+      options:
+        - Release zip from the Releases page
+        - Built from source
+        - Enhanced port made with Compat.cs
+    validations:
+      required: true
+  - type: dropdown
+    id: frequency
+    attributes:
+      label: How often does it happen
+      options:
+        - Every time
+        - Sometimes
+        - Only once so far
     validations:
       required: true
   - type: textarea
     id: what
     attributes:
-      label: What happened, and what you expected
+      label: What you did, what you saw, what you expected
+      description: Name the feature or key involved. "It does not work" alone cannot be investigated.
+      placeholder: "I pressed X next to a car at a stop: nothing happened. I expected the car to be hitched."
     validations:
       required: true
   - type: textarea
     id: steps
     attributes:
       label: Steps to reproduce
+      placeholder: |
+        1. Load story mode
+        2. ...
+        3. ...
+    validations:
+      required: true
   - type: textarea
-    id: log
+    id: diagnostic
     attributes:
-      label: Log
-      description: Paste the end of scripts\TacticalPursuit.log (and ScriptHookVDotNet.log if the mod did not start).
+      label: Diagnostic
+      description: Paste the full output of the PowerShell block above (Ctrl+V).
       render: text
+    validations:
+      required: true
   - type: checkboxes
     id: confirm
     attributes:
       label: Checks
       options:
-        - label: Single-player story mode (script mods must never be used in GTA Online)
+        - label: I ran the diagnostic block and pasted its full output above
           required: true
-        - label: The zip was unblocked before extraction (right-click > Properties > Unblock)
+        - label: Single-player story mode only (script mods must never be used in GTA Online)
+          required: true
+        - label: I unblocked the zip before extracting it (right-click > Properties > Unblock), or I built from source
+          required: true
